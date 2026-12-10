@@ -1,0 +1,32 @@
+{
+  "model_name": "FTTransformer|Weighted BCE",
+  "architecture": "FTTransformer",
+  "strategy": "Weighted BCE",
+  "feature_cols": [
+    "age",
+    "gender",
+    "daily_social_media_hours",
+    "sleep_hours",
+    "screen_time_before_sleep",
+    "academic_performance",
+    "physical_activity",
+    "social_interaction_level",
+    "stress_level",
+    "anxiety_level",
+    "platform_Both",
+    "platform_Instagram",
+    "platform_Other",
+    "platform_TikTok",
+    "sm_sleep_ratio",
+    "screen_sleep_ratio",
+    "heavy_sm_user",
+    "low_sleep"
+  ],
+  "input_dim": 18,
+  "threshold": 0.595,
+  "pos_weight": 5.009280742459397,
+  "focal_alpha": 0.8335907335907335,
+  "focal_gamma": 2.0,
+  "label_smoothing": 0.05,
+  "seed": 42
+}
