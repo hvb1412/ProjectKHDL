@@ -1,0 +1,50 @@
+.persona {
+  background: #ebf7f3;
+  border: 1px solid #cce9df;
+  border-radius: 9px;
+  padding: 11px 14px;
+}
+
+.persona h3 { color: #104f43; font-size: 0.92rem; }
+
+.chart-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cluster-chart {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.cluster-chart h3 { font-size: 1rem; }
+
+.cluster-chart .plot { min-height: 305px; }
+
+.star { color: #a94515; }
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  list-style: none;
+  padding: 0;
+  margin: 5px 0 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.legend-dot {
+  display: inline-block;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+}
+
+@media (max-width: 720px) {
+  .chart-grid { grid-template-columns: 1fr; }
+}
