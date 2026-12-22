@@ -2,6 +2,7 @@ import pandas as pd
 
 
 def build_feature_frame(data, config):
+    data = data.fillna(config["fill_values"])
     features = data[config["numeric_fields"]].astype(float).copy()
     features["gender"] = data["gender"].map(config["gender_codes"])
     features["social_interaction_level"] = data["social_interaction_level"].map(
@@ -11,7 +12,6 @@ def build_feature_frame(data, config):
     for platform in config["platforms"]:
         features[f"platform_{platform}"] = (data["platform_usage"] == platform).astype(int)
 
-    # Use the formulas that produced the saved training data.
     sleep_denominator = features["sleep_hours"] + config["sleep_epsilon"]
     features["sm_sleep_ratio"] = features["daily_social_media_hours"] / sleep_denominator
     features["screen_sleep_ratio"] = features["screen_time_before_sleep"] / sleep_denominator

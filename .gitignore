@@ -1,13 +1,36 @@
+# Tài liệu học tập và ghi chú cục bộ
+/docs/
+/Slides/
+
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .ipynb_checkpoints/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend
 node_modules/
 dist/
+.eslintcache
+npm-debug.log*
+
+# Biến môi trường cục bộ
 .env
 .env.*
 !.env.example
+
+# Bản mô hình do script nghiên cứu tạo lại
+/research/models/ml/*.pkl
+/research/models/clustering/*.pkl
+
+# Trình soạn thảo và hệ điều hành
+/.vscode/
+/.idea/
 .DS_Store
 Thumbs.db

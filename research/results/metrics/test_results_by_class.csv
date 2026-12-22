@@ -1,0 +1,11 @@
+model_id,class_id,rows,correct
+majority_baseline,0,463,463
+majority_baseline,1,92,0
+decision_tree,0,463,421
+decision_tree,1,92,84
+random_forest,0,463,432
+random_forest,1,92,63
+knn,0,463,431
+knn,1,92,66
+xgboost_baseline,0,463,425
+xgboost_baseline,1,92,75

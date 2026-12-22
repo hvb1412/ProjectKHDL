@@ -27,14 +27,13 @@ class PredictionRequest(BaseModel):
 class ModelOption(BaseModel):
     id: str
     label: str
-    kind: Literal["ml", "dl"]
+    kind: Literal["ml"]
 
 
 class PredictionResult(BaseModel):
     model_id: str
     probability: float
     prediction: Literal[0, 1]
-    threshold: float
 
 
 class ClusterView(BaseModel):
@@ -48,5 +47,4 @@ class ClusterView(BaseModel):
 
 
 class ClusterResult(BaseModel):
-    persona: str
     views: list[ClusterView]
