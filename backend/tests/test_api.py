@@ -1,3 +1,4 @@
+import json
 import math
 import unittest
 
@@ -31,8 +32,11 @@ class ApiTests(unittest.TestCase):
     def test_health_and_all_predictions(self):
         self.assertEqual(self.client.get("/api/v1/health").json(), {"status": "ok"})
         models = self.client.get("/api/v1/models").json()
-        self.assertEqual(sum(model["kind"] == "ml" for model in models), 3)
-        self.assertEqual(sum(model["kind"] == "dl" for model in models), 1)
+        self.assertCountEqual(
+            [model["id"] for model in models],
+            ["decision_tree", "random_forest", "knn", "xgboost_baseline"],
+        )
+        self.assertTrue(all(model["kind"] == "ml" for model in models))
 
         for model in models:
             with self.subTest(model=model["id"]):
@@ -44,15 +48,15 @@ class ApiTests(unittest.TestCase):
                 result = response.json()
                 self.assertEqual(result["model_id"], model["id"])
                 self.assertTrue(0 <= result["probability"] <= 1)
-                self.assertAlmostEqual(result["threshold"], 0.595 if model["kind"] == "dl" else 0.5)
-                self.assertEqual(result["prediction"], int(result["probability"] >= result["threshold"]))
+                self.assertEqual(result["prediction"], int(result["probability"] > 0.5))
 
-    def test_four_cluster_views_and_background(self):
+    def test_kmeans_cluster_and_background(self):
         response = self.client.post("/api/v1/cluster", json=PROFILE)
         self.assertEqual(response.status_code, 200, response.text)
         result = response.json()
-        self.assertEqual(len(result["views"]), 4)
-        self.assertEqual(len(result["persona"].split(" | ")), 4)
+        self.assertEqual(len(result["views"]), 1)
+        self.assertEqual(result["views"][0]["method"], "K-means")
+        self.assertEqual(result["views"][0]["k"], 3)
 
         background = self.client.get("/api/v1/cluster-background").json()
         for view in result["views"]:
@@ -81,6 +85,21 @@ class ApiTests(unittest.TestCase):
             "profile": PROFILE,
         })
         self.assertEqual(response.status_code, 404)
+
+    def test_non_finite_numbers_return_validation_errors(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            profile = {**PROFILE, "sleep_hours": value}
+            for endpoint, body in (
+                ("cluster", profile),
+                ("predict", {"model_id": "decision_tree", "profile": profile}),
+            ):
+                with self.subTest(endpoint=endpoint, value=value):
+                    response = self.client.post(
+                        f"/api/v1/{endpoint}", content=json.dumps(body),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json()["detail"][0]["loc"][-1], "sleep_hours")
 
     def test_local_frontend_can_send_json(self):
         response = self.client.options("/api/v1/predict", headers={

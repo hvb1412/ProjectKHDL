@@ -21,7 +21,7 @@ export default function ClusterChart({ view, groups }) {
       x: group.x,
       y: group.y,
       marker: { size: 5, opacity: 0.42, color: clusterColors[index % clusterColors.length] },
-      hovertemplate: 'Trục 1: %{x:.2f}<br>Trục 2: %{y:.2f}<extra>%{fullData.name}</extra>',
+      hovertemplate: 'PCA 1: %{x:.2f}<br>PCA 2: %{y:.2f}<extra>%{fullData.name}</extra>',
     }));
 
     traces.push({
@@ -31,15 +31,15 @@ export default function ClusterChart({ view, groups }) {
       x: [view.point[0]],
       y: [view.point[1]],
       marker: { size: 15, symbol: 'star', color: '#e97338', line: { color: '#87390c', width: 1 } },
-      hovertemplate: 'Trục 1: %{x:.2f}<br>Trục 2: %{y:.2f}<extra>Người dùng hiện tại</extra>',
+      hovertemplate: 'PCA 1: %{x:.2f}<br>PCA 2: %{y:.2f}<extra>Người dùng hiện tại</extra>',
     });
 
     const layout = {
       height: 305,
       margin: { l: 46, r: 12, t: 12, b: 48 },
       showlegend: false,
-      xaxis: { title: { text: 'Trục 1' }, automargin: true },
-      yaxis: { title: { text: 'Trục 2' }, automargin: true },
+      xaxis: { title: { text: 'Thành phần chính 1' }, automargin: true },
+      yaxis: { title: { text: 'Thành phần chính 2' }, automargin: true },
       font: { family: 'system-ui, sans-serif' },
     };
 
@@ -58,7 +58,7 @@ export default function ClusterChart({ view, groups }) {
   return (
     <section className="cluster-chart">
       <h3>{view.title}</h3>
-      <p><span className="star" aria-hidden="true">★</span> {view.cluster_name}</p>
+      <p aria-live="polite"><span className="star" aria-hidden="true">★</span> Hồ sơ thuộc {view.cluster_name}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="plot" ref={chart} aria-label={`Biểu đồ ${view.title}`} />
       <ul className="chart-legend">
@@ -73,7 +73,7 @@ export default function ClusterChart({ view, groups }) {
           </li>
         ))}
       </ul>
-      <p className="muted">{view.method} · {view.k} cụm · ★ Hồ sơ hiện tại</p>
+      <p className="muted">{view.method} với k = {view.k}. Biểu đồ dùng hai thành phần chính PCA.</p>
     </section>
   );
 }

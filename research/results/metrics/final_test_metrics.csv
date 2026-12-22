@@ -1,2 +1,6 @@
-candidate_key,model,imbalance_method,test_accuracy,test_precision,test_recall,test_f1,test_macro_f1,test_minority_recall,test_roc_auc
-XGBoost|SMOTE,XGBoost,SMOTE,0.9027027027027027,0.6583333333333333,0.8586956521739131,0.7452830188679245,0.8425746942891961,0.8586956521739131,0.9480232885716969
+model_id,model,test_rows,correct,test_accuracy
+majority_baseline,Dự đoán lớp đa số,555,463,0.8342342342342343
+decision_tree,Cây quyết định,555,505,0.9099099099099099
+random_forest,Rừng ngẫu nhiên,555,495,0.8918918918918919
+knn,k-NN,555,497,0.8954954954954955
+xgboost_baseline,XGBoost Baseline,555,500,0.9009009009009009

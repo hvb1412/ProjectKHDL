@@ -2,13 +2,10 @@ import unittest
 
 import numpy as np
 import pandas as pd
-import torch
-from sklearn.metrics import f1_score, roc_auc_score
 
-from backend.src.api.schemas import Profile
 from backend.src.inference.artifacts import load_artifacts
 from backend.src.inference.clustering import cluster_coordinates
-from research.scripts.export_inference_artifacts import ARTIFACT_DIR, RESEARCH_DIR
+from research.scripts.export_inference_artifacts import ARTIFACT_DIR, DATA_DIR, RESULTS_DIR, TARGET
 
 
 class ArchiveResultsTests(unittest.TestCase):
@@ -16,41 +13,45 @@ class ArchiveResultsTests(unittest.TestCase):
     def setUpClass(cls):
         cls.artifacts = load_artifacts(ARTIFACT_DIR)
 
-    def test_classifier_metrics_match_saved_test_results(self):
-        test = pd.read_csv(RESEARCH_DIR / "data/processed/test_data.csv")
+    def test_classifier_accuracy_matches_saved_test_results(self):
+        test = pd.read_csv(DATA_DIR / "test_data.csv", index_col="row_id")
+        train = pd.read_csv(DATA_DIR / "train_data.csv")
         features = test[self.artifacts["config"]["feature_columns"]]
-        labels = test["depression_label"]
-        ml_report = pd.read_csv(RESEARCH_DIR / "models/ml/exported_top_models.csv")
-        dl_report = pd.read_csv(RESEARCH_DIR / "models/dl/exported_top_dl_models.csv")
-        expected_dl = dl_report.loc[dl_report["validation_rank"] == 1].iloc[0]
-
+        report = pd.read_csv(RESULTS_DIR / "metrics/final_test_metrics.csv", index_col="model_id")
+        sources = pd.read_csv(DATA_DIR / "dataset_merged.csv", usecols=["source_dataset"])["source_dataset"]
+        test_sources = sources.loc[test.index]
+        source_report = pd.read_csv(
+            RESULTS_DIR / "metrics/test_results_by_source.csv", index_col=["model_id", "source_dataset"],
+        )
+        predictions = {"majority_baseline": np.full(len(test), train[TARGET].mode().iat[0])}
         for model_id, model in self.artifacts["models"].items():
+            estimator = model["estimator"]
+            predictions[model_id] = estimator.predict(features)
+            labels = estimator.classes_[estimator.predict_proba(features).argmax(axis=1)]
+            np.testing.assert_array_equal(labels, predictions[model_id])
+
+        self.assertCountEqual(report.index.tolist(), predictions)
+        self.assertEqual(len(source_report), len(predictions) * test_sources.nunique())
+        for model_id, prediction in predictions.items():
             with self.subTest(model=model_id):
-                if model["kind"] == "dl":
-                    inputs = torch.tensor(features.to_numpy(dtype="float32"))
-                    with torch.inference_mode():
-                        probability = torch.sigmoid(model["estimator"](inputs)).flatten().numpy()
-                    expected_f1 = expected_dl["f1"]
-                    expected_auc = expected_dl["roc_auc"]
-                else:
-                    probability = model["estimator"].predict_proba(features)[:, 1]
-                    expected_ml = ml_report.loc[ml_report["path"].str.endswith(f"/{model_id}.pkl")].iloc[0]
-                    expected_f1 = expected_ml["test_f1"]
-                    expected_auc = expected_ml["test_roc_auc"]
+                correct = prediction == test[TARGET].to_numpy()
+                self.assertAlmostEqual(report.loc[model_id, "test_accuracy"], correct.mean())
+                for source in test_sources.unique():
+                    mask = test_sources.eq(source).to_numpy()
+                    positive = mask & test[TARGET].eq(1).to_numpy()
+                    row = source_report.loc[(model_id, source)]
+                    self.assertEqual(row["test_rows"], mask.sum())
+                    self.assertEqual(row["correct"], correct[mask].sum())
+                    self.assertAlmostEqual(row["test_accuracy"], correct[mask].mean())
+                    self.assertEqual(row["label_1_rows"], positive.sum())
+                    self.assertEqual(row["label_1_correct"], correct[positive].sum())
 
-                prediction = (probability >= model["threshold"]).astype(int)
-                self.assertAlmostEqual(f1_score(labels, prediction), expected_f1, places=6)
-                self.assertAlmostEqual(roc_auc_score(labels, probability), expected_auc, places=4)
+    def test_kmeans_assignments_and_projection_match_saved_results(self):
+        raw = pd.read_csv(DATA_DIR / "dataset_merged.csv")
+        saved = pd.read_csv(RESULTS_DIR / "clustering/cluster_assignments.csv", index_col="row_id")
+        self.assertEqual(len(self.artifacts["clusters"]), 1)
+        cluster = next(iter(self.artifacts["clusters"].values()))
+        features, points = cluster_coordinates(cluster, raw.loc[saved.index])
 
-    def test_four_clustering_models_match_saved_assignments(self):
-        raw = pd.read_csv(RESEARCH_DIR / "data/processed/dataset_merged.csv")
-        assignments = pd.read_csv(
-            RESEARCH_DIR / "results/clustering/multi_view_cluster_assignments.csv",
-            index_col="row_id",
-        ).sort_index()
-        profiles = raw.loc[assignments.index, list(Profile.model_fields)]
-        for view, model in self.artifacts["clusters"].items():
-            with self.subTest(view=view):
-                coordinates, _ = cluster_coordinates(model, profiles)
-                predicted_ids = model["kmeans"].predict(coordinates)
-                np.testing.assert_array_equal(predicted_ids, assignments[f"{view}_cluster_id"])
+        np.testing.assert_array_equal(cluster["kmeans"].predict(features), saved["cluster_id"])
+        np.testing.assert_allclose(points, saved[["pc1", "pc2"]].to_numpy(), atol=1e-10)
