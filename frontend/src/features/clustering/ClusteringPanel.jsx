@@ -4,6 +4,7 @@ const ClusterChart = lazy(() => import('./ClusterChart.jsx'));
 
 export default function ClusteringPanel({ state, run }) {
   const loading = state.status === 'loading';
+  const view = state.result?.views[0];
   return (
     <div className="result-panel" id="clustering-panel" aria-labelledby="clustering-tab">
       <div className="result-controls">
@@ -11,22 +12,12 @@ export default function ClusteringPanel({ state, run }) {
           {loading ? 'Đang gán cụm…' : 'Gán cụm hành vi'}
         </button>
       </div>
-      {state.status === 'idle' && <p className="muted">Gán cụm để xem hồ sơ thuộc nhóm nào trong từng góc nhìn.</p>}
+      <p className="muted">K-means dùng giờ sử dụng mạng xã hội, thời gian nhìn màn hình trước khi ngủ, giờ ngủ và hoạt động thể chất để gán cụm.</p>
       {state.status === 'error' && <p className="error" role="alert">{state.message}</p>}
-      {state.result && (
-        <>
-          <div className="persona" aria-live="polite">
-            <h3>Persona tổng hợp</h3>
-            <p>{state.result.persona}</p>
-          </div>
-          <Suspense fallback={<p role="status">Đang tải biểu đồ…</p>}>
-            <div className="chart-grid">
-              {state.result.views.map((view) => (
-                <ClusterChart key={view.view} view={view} groups={state.background[view.view]} />
-              ))}
-            </div>
-          </Suspense>
-        </>
+      {view && (
+        <Suspense fallback={<p role="status">Đang tải biểu đồ…</p>}>
+          <ClusterChart view={view} groups={state.background[view.view]} />
+        </Suspense>
       )}
     </div>
   );

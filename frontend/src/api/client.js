@@ -1,5 +1,4 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000')
-  .trim()
+const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8000')
   .replace(/\/+$/, '');
 
 async function request(path, body) {
@@ -11,17 +10,27 @@ async function request(path, body) {
       body: JSON.stringify(body),
     };
 
+  const timeout = AbortSignal.timeout(12_000);
   let response;
+  let payload;
   try {
-    response = await fetch(`${baseUrl}/api/v1${path}`, options);
+    response = await fetch(`${baseUrl}/api/v1${path}`, { ...options, signal: timeout });
+    payload = await response.json();
   } catch {
-    throw new Error('Không kết nối được API. Kiểm tra backend và URL trong frontend/.env.');
+    if (timeout.aborted) {
+      throw new Error('API phản hồi quá lâu. Vui lòng thử lại.');
+    }
+    if (!response) {
+      throw new Error('Không kết nối được API. Kiểm tra backend và URL trong frontend/.env.');
+    }
+    if (response.ok) {
+      throw new Error('API trả về dữ liệu không hợp lệ.');
+    }
   }
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    if (typeof error.detail === 'string') {
-      throw new Error(error.detail);
+    if (typeof payload?.detail === 'string') {
+      throw new Error(payload.detail);
     }
     if (response.status === 422) {
       throw new Error('Thông tin nhập chưa hợp lệ. Vui lòng kiểm tra lại hồ sơ.');
@@ -29,7 +38,7 @@ async function request(path, body) {
     throw new Error(`API trả về lỗi ${response.status}. Vui lòng thử lại.`);
   }
 
-  return response.json();
+  return payload;
 }
 
 export function getModels() {

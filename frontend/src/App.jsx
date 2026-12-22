@@ -41,6 +41,11 @@ export default function App() {
     setClusters((current) => ({ status: 'idle', background: current.background }));
   }
 
+  function selectModel(id) {
+    setModelId(id);
+    setPrediction({ status: 'idle' });
+  }
+
   async function runPrediction() {
     setPrediction({ status: 'loading' });
     try {
@@ -79,7 +84,7 @@ export default function App() {
       </header>
       <main className="shell">
         <div className="intro">
-          <h1>Dự đoán sức khỏe tinh thần và phân cụm hành vi</h1>
+          <h1>Phân loại và phân cụm hành vi mạng xã hội</h1>
           <p>Khám phá dữ liệu sử dụng mạng xã hội của thanh thiếu niên.</p>
         </div>
         <ProfileForm
@@ -92,7 +97,7 @@ export default function App() {
         <section className="panel analysis" aria-label="Kết quả phân tích">
           <div className="tabs" role="group" aria-label="Chọn phân tích">
             <button type="button" id="prediction-tab" aria-pressed={tab === 'prediction'}
-              onClick={() => setTab('prediction')}>Dự đoán trầm cảm</button>
+              onClick={() => setTab('prediction')}>Dự đoán nhãn trầm cảm</button>
             <button type="button" id="clustering-tab" aria-pressed={tab === 'clustering'}
               onClick={() => setTab('clustering')}>Phân cụm hành vi</button>
           </div>
@@ -100,7 +105,7 @@ export default function App() {
             <PredictionPanel
               models={models}
               modelId={modelId}
-              setModelId={setModelId}
+              selectModel={selectModel}
               catalog={catalog}
               reloadModels={reloadModels}
               run={runPrediction}
